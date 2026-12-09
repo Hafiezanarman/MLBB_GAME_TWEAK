@@ -1,30 +1,20 @@
 # Changelog
 
-## v1.0.2 (2026-12-09) - WebUI Readability Fix
+## v1.0.3 (2026-12-09) - WebUI Readability Hotfix (Strong)
 **Author:** CJ7xGAMING
 
 ### Fixed
-- WebUI readability: text contrast increased for AMOLED Liquid Glass theme (labels, descriptions, status, info rows, nav, logs).
-- Font sizes increased for small UI elements (stat labels/footers, toggle descriptions/status, monitor values, nav labels, toast, log box).
-- Improved spacing/line-height and mobile layout so feature text is easier to read.
-- Clearer backend-unavailable message when WebUI exec bridge is not available.
+- WebUI "fitur tidak terbaca" fix lebih kuat: panel glass dibuat lebih solid/gelap agar teks lebih kontras.
+- Kontras teks dinaikkan untuk semua area fitur (Dashboard, Performance, Monitor, Game, System, Logs, Nav, Toast).
+- Ukuran font diperbesar untuk teks kecil (label, deskripsi toggle, status, info rows, chart labels, nav, tombol, log).
+- Spacing/line-height diperbaiki (terutama mobile) agar teks tidak rapat.
+- Label chart canvas dibuat lebih terang dan mudah dibaca.
 
 ### Notes
-- No fake/unsafe optimization changes. Core tuning logic unchanged.
+- Tidak ada perubahan logic tweak berbahaya. Fokus update ini: UI readability + bump versi.
+
+## v1.0.2 (2026-12-09) - WebUI Readability Fix
+- Initial readability pass.
 
 ## v1.0.1 (2026-12-09) - Initial Release
-**Author:** CJ7xGAMING
-
-### Added
-- Complete Magisk/KSU/APatch module structure (`mlbb_game_tweak`).
-- Premium Liquid Glass WebUI (AMOLED black + crimson red + titanium silver).
-- Real device telemetry dashboard (CPU/GPU/RAM/temp/refresh/freq) with N/A fallback.
-- Live monitor charts (canvas, no external deps).
-- Game detection engine for `com.mobile.legends` and `com.mobilelegends.mi`.
-- CPU/GPU/RAM/touch/network/thermal optimization engines (safe, supported-node-only, backup/restore).
-- Manual controls: Start / Stop / Restore / Apply.
-- Auto-apply on MLBB foreground (optional, user-controlled).
-- Token-protected local WebUI server (127.0.0.1, busybox httpd CGI).
-- KernelSU WebUI exec bridge support.
-- Logging, history, and error feedback.
-- Safe uninstall with full restore and runtime cleanup.
+- Initial module release.
