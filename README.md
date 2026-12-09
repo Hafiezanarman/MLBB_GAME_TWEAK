@@ -3,7 +3,7 @@
 **Premium Liquid Glass performance optimization engine for Mobile Legends: Bang Bang (Magisk / KernelSU / APatch)**
 
 > Author: **CJ7xGAMING**  
-> Version: **v1.0.1**  
+> Version: **v1.0.2**  
 > Module ID: `mlbb_game_tweak`  
 > Target: `com.mobile.legends` / `com.mobilelegends.mi`  
 > Platform: Android 12–17 (ARM64)
@@ -92,7 +92,7 @@ mlbb_game_tweak/
 
 ## Installation
 
-1. Download the `mlbb_game_tweak-v1.0.1.zip`.
+1. Download the `mlbb_game_tweak-v1.0.2.zip`.
 2. Flash in **Magisk / KernelSU / APatch**.
 3. Reboot (recommended).
 4. Open the module **Action** button to launch the WebUI (or use KernelSU WebUI if available).
