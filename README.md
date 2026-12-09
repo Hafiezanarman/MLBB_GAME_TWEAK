@@ -1,73 +1,218 @@
 # MLBB GAME TWEAK
 
-**Premium Liquid Glass performance optimization engine for Mobile Legends: Bang Bang (Magisk / KernelSU / APatch)**
+**Advanced Magisk / KernelSU / APatch performance engine for Mobile Legends: Bang Bang.**
 
-> Author: **CJ7xGAMING**  
-> Version: **v1.0.5**  
-> Module ID: `mlbb_game_tweak`  
-> Target: `com.mobile.legends` / `com.mobilelegends.mi`  
-> Platform: Android 12–17 (ARM64)
+Module ID `mlbb_game_tweak` · v1.0.7 · by **CJ7xGAMING**
+Android 12–17 · ARM64 · Premium Liquid Glass WebUI
 
 ---
 
-## Overview
+MLBB GAME TWEAK is a kernel-level optimization engine that runs **only while you
+ask it to**. It reads real device telemetry, applies a small set of verifiable
+scheduler / IO / network adjustments, monitors temperature and the MLBB process,
+and puts every original value back when you stop or when the game closes.
 
-MLBB GAME TWEAK is a safe, real-telemetry Magisk module designed to improve gameplay consistency for Mobile Legends: Bang Bang. It focuses on **measurable, reversible tuning** (frame pacing stability, responsiveness, background overhead, and thermal safety) instead of placebo tweaks.
+No game assets are touched. No thermal protection is disabled. No FPS number is
+invented. No ping claim is made.
 
-The module includes a **premium Liquid Glass WebUI** (AMOLED black + crimson red + titanium silver) with real backend integration.
+---
 
-## Key Features
+## Table of contents
 
-- **Game detection engine** for MLBB packages (foreground/background detection)
-- **CPU optimization** (governor/freq policy tuning, safe boost hints, uclamp hints when supported)
-- **GPU optimization** (Adreno/Mali/devfreq governor tuning where supported)
-- **RAM/background optimization** (safe VM tweaks only; never kills apps/services)
-- **Touch responsiveness hints** (only supported input/boost nodes)
-- **Network tuning** (safe, reversible sysctl tuning; no DNS/security changes)
-- **Thermal guard** (monitors temps; auto-restores tuning on overheat; never disables thermal protection)
-- **Real-time telemetry** (CPU/GPU/RAM/temp/refresh/freq) with N/A for unavailable nodes
-- **Manual control** (Start / Stop / Restore / Apply)
-- **Automatic backup & restore** of every modified node
-- **Local WebUI server** (token-protected, localhost only) + KernelSU WebUI API fallback
+1. [What it does](#what-it-does)
+2. [What it deliberately does not do](#what-it-deliberately-does-not-do)
+3. [Requirements](#requirements)
+4. [Installation](#installation)
+5. [First run](#first-run)
+6. [WebUI](#webui)
+7. [Optimization engines](#optimization-engines)
+8. [Telemetry sources](#telemetry-sources)
+9. [Configuration reference](#configuration-reference)
+10. [Safety and rollback model](#safety-and-rollback-model)
+11. [Backend security](#backend-security)
+12. [Project structure](#project-structure)
+13. [Troubleshooting](#troubleshooting)
+14. [Uninstall](#uninstall)
+15. [Update notifications](#update-notifications)
+16. [Testing](#testing)
+17. [License](#license)
 
-## Safety Principles (No Fake Tweaks)
+---
 
-This module **does NOT**:
-- disable thermal protection/throttling
-- modify MLBB game assets or bypass game restrictions
-- fake FPS/benchmark numbers
-- force unsupported kernel nodes
-- permanently lock max CPU/GPU frequency
-- kill essential Android services
-- change DNS or disable network security
+## What it does
 
-Every tweak is:
-- capability-detected first
-- backed up before write
-- skipped when unsupported
-- restored on stop / game exit / thermal hot / uninstall
+| Engine | Real action |
+| --- | --- |
+| **CPU** | Detects every cpufreq policy, keeps an already latency-oriented governor (schedutil / sched_pixel / walt / helix_schedutil / interactive) or switches to the best available one. Raises the **minimum** frequency floor to ~35 % of the policy range while gaming. Sets `sched_util_clamp_min` as a hint where the kernel exposes it. Enables vendor input-boost modules when present. |
+| **GPU** | Detects Adreno (KGSL) or Mali (devfreq) and selects an available latency-oriented governor (`msm-adreno-tz`, `simple_ondemand`, …). On Adreno it lifts `min_pwrlevel` to the middle of the range. It never writes `max_pwrlevel`, `max_gpuclk` or driver binaries. |
+| **RAM** | Tunes `vm.dirty_ratio` / `dirty_background_ratio` to reduce writeback stalls, sets `swappiness` only when ZRAM exists, and performs a **single** clean page-cache drop at start. No app killing, no LMK rewrite, no reclaim loops. |
+| **Touch** | Detects the real touch controller from `/proc/bus/input/devices` and enables vendor input/touch boost nodes when the kernel exposes them. It never writes invented sampling rates. |
+| **Network** | Switches TCP congestion control to BBR when the kernel advertises it, raises socket buffers modestly, enables TCP Fast Open and disables slow-start-after-idle. DNS, security and VPN configuration are untouched. |
+| **FPS / Display** | Reports the panel refresh rate and modes from sysfs, and measures **real** game frame timing from SurfaceFlinger (`--latency`) when available. Display refresh and game FPS are shown separately. |
+| **Thermal Guard** | Reads battery, CPU, GPU and max thermal zones. When limits are crossed it relaxes the module's own optimizations (UCLAMP floor, input boost). Android's thermal engine is never touched. |
+| **Game Detection** | Detects `com.mobile.legends` and `com.mobilelegends.mi` with `pgrep -f` on the full command line, then `pidof`, a single `ps` pass and a `/proc` cmdline/comm scan (survives the 15-char comm truncation). Deep scan runs by default, even when the monitor loop is not started. Drives auto-restore on exit. |
 
-## Module Structure
+## What it deliberately does not do
 
-```text
+- ❌ Modify MLBB APK / OBB / assets / shared preferences
+- ❌ Bypass frame-rate or graphics restrictions
+- ❌ Disable thermal throttling or temperature safety
+- ❌ Kill background apps or rewrite LMK thresholds
+- ❌ Lock the maximum CPU/GPU frequency permanently
+- ❌ Report a fake FPS value (unavailable telemetry is shown as `N/A`)
+- ❌ Claim to reduce server ping through local tweaks
+- ❌ Install files into `/system` or persist changes across reboot
+- ❌ Auto-start optimizations at boot
+
+## Requirements
+
+- Android **12 – 17** (SDK 31+)
+- **ARM64** device (arm64-v8a)
+- Root manager: **Magisk 26+**, **KernelSU**, or **APatch**
+- A browser for the WebUI (Magisk/APatch), or KernelSU/APatch built-in WebUI
+
+The module degrades gracefully: any kernel node that is missing or read-only is
+skipped and reported in the log instead of being forced.
+
+## Installation
+
+1. Download `MLBB_GAME_TWEAK_v1.0.7.zip`.
+2. Open **Magisk → Modules → Install from storage** (or KernelSU/APatch → Modules).
+3. Flash and reboot.
+
+Full step-by-step instructions, including verification commands, are in
+[INSTALL.md](INSTALL.md).
+
+## First run
+
+1. Tap the module **Action** button (Magisk/APatch) or open the module WebUI
+   (KernelSU/APatch).
+2. On Magisk/APatch a local server starts on `127.0.0.1:8787` and the browser
+   opens with a per-session token.
+3. Press **START GAME TWEAK**.
+
+The engine does **not** start by itself at boot. This is intentional: you decide
+when the device is tuned.
+
+## WebUI
+
+Five pages, all wired to the backend:
+
+- **Home** — game status, live CPU/GPU/RAM/temperature/refresh/FPS metrics,
+  engine state, START / STOP / RESTORE.
+- **Performance** — seven real toggles (CPU, GPU, RAM, Touch, Network, FPS
+  Monitor, Thermal Guard) plus APPLY OPTIMIZATION. A toggle applies or reverts
+  immediately while the engine is running.
+- **Monitor** — CPU / RAM / temperature history charts, live frequencies,
+  governors, refresh rate and measured game FPS.
+- **Game** — detection status, package, display modes, graphics API family, and
+  engine behaviour settings (auto-restore, auto-apply, monitor interval,
+  thermal limits).
+- **System** — device and module information, optimization history, error log
+  viewer, and local server shutdown.
+
+Design: AMOLED true black, frosted glass panels, crimson accent lighting,
+titanium silver type, floating glass dock. Animations are CSS-only and respect
+`prefers-reduced-motion`; the particle canvas pauses when the tab is hidden.
+
+## Telemetry sources
+
+| Metric | Source |
+| --- | --- |
+| CPU usage | `/proc/stat` delta between samples |
+| CPU frequency | `/sys/devices/system/cpu/cpufreq/policy*/scaling_cur_freq` |
+| CPU governor | `…/scaling_governor` |
+| GPU usage | `/sys/class/kgsl/kgsl-3d0/gpubusy`, Mali `utilisation`, `gpu_busy_percentage` |
+| GPU frequency | KGSL `gpuclk` / devfreq `cur_freq` |
+| RAM | `/proc/meminfo` |
+| Battery temp | `/sys/class/power_supply/battery/temp` |
+| CPU / GPU / max temp | `/sys/class/thermal/thermal_zone*/` |
+| Refresh rate | `/sys/class/graphics/fb0/modes`, fallback `dumpsys display` |
+| Game FPS | `dumpsys SurfaceFlinger --latency <layer>` |
+| Graphics API | `libvulkan.so` / `libGLESv2.so` presence in `/vendor` or `/system` |
+| Device | `getprop`, `uname`, `getenforce` |
+
+Values that cannot be read are emitted as `null` and rendered as `N/A`.
+
+## Configuration reference
+
+Defaults live in `config/default.conf`; the WebUI writes overrides to
+`config/user.conf` (mode `0600`).
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `MONITOR_INTERVAL` | `5` | Monitor loop period in seconds (min 3) |
+| `RESTORE_ON_GAME_EXIT` | `1` | Restore originals when MLBB process disappears |
+| `AUTO_APPLY_ON_LAUNCH` | `0` | Apply automatically when MLBB is detected |
+| `WEBUI_PORT` | `8787` | Local WebUI port (127.0.0.1 only) |
+| `CPU_RAISE_MIN_FREQ` | `1` | Raise the minimum frequency floor while gaming |
+| `CPU_MIN_FREQ_PERCENT` | `35` | Floor position inside the policy range |
+| `CPU_UCLAMP_MIN` | `768` | UCLAMP minimum hint (0–1024) |
+| `CPU_INPUT_BOOST` | `1` | Enable vendor input boost |
+| `GPU_GOVERNOR_PREF` | `msm-adreno-tz,simple_ondemand` | Preferred GPU governors |
+| `GPU_RAISE_MIN_LEVEL` | `1` | Adreno `min_pwrlevel` floor |
+| `RAM_SWAPPINESS` | `100` | Applied only when ZRAM is present |
+| `RAM_DROP_CACHES_ON_START` | `1` | Single clean page-cache drop |
+| `RAM_DIRTY_BG_RATIO` / `RAM_DIRTY_RATIO` | `5` / `15` | Writeback thresholds |
+| `NET_TCP_CONGESTION` | `bbr` | Only if advertised by the kernel |
+| `NET_RMEM_MAX` / `NET_WMEM_MAX` | `4194304` | Socket buffer ceiling |
+| `NET_FASTOPEN` | `1` | TCP Fast Open = 3 |
+| `NET_SLOW_START_AFTER_IDLE` | `0` | Disable slow start after idle |
+| `THERMAL_GUARD` | `1` | Enable the guard |
+| `THERMAL_BATTERY_LIMIT` | `45` | °C before relaxing |
+| `THERMAL_CPU_LIMIT` | `80` | °C before relaxing |
+| `THERMAL_RELAX_DELTA` | `4` | Hysteresis before re-applying |
+| `FPS_SAMPLE_ENABLED` | `1` | Allow SurfaceFlinger sampling |
+
+## Safety and rollback model
+
+- `post-fs-data.sh` only creates directories — no tuning, no bootloop risk.
+- `service.sh` waits for boot and leaves the engine **idle**.
+- Every write goes through `write_sys`, which stores the exact original content
+  in `backup/files/` and records the path in `backup/manifest` **once**.
+- `restore.sh` (and STOP / RESTORE / uninstall) writes those exact bytes back
+  and clears the manifest.
+- A `mkdir`-based lock prevents two optimization runs from overlapping.
+- On thermal limit the guard only *reduces* the module's own tweaks.
+- `uninstall.sh` restores before the module directory is deleted.
+- No file outside `/data/adb/modules/mlbb_game_tweak` is created.
+
+## Backend security
+
+- The WebUI never builds a shell command from free text. Every action is a
+  fixed name (`status`, `telemetry`, `start`, `stop`, `restore`, `optimize`,
+  `config`, `logs`, `events`, `ping`, `server_stop`) and every argument is
+  restricted to `[A-Za-z0-9_.-]`.
+- `api.sh` re-validates everything and only accepts configuration keys that
+  exist in `default.conf`.
+- The HTTP bridge (`webroot/cgi-bin/api`) binds to **127.0.0.1** and requires a
+  random 128-bit token generated per server session. The token is delivered in
+  the URL opened by the Action button and stored in `sessionStorage`.
+- On KernelSU/APatch the WebUI uses `ksu.exec` as root; no HTTP surface exists.
+
+## Project structure
+
+```
 mlbb_game_tweak/
-├── META-INF/com/google/android/
-│   ├── update-binary
-│   └── updater-script
+├── META-INF/com/google/android/{update-binary,updater-script}
 ├── module.prop
 ├── customize.sh
 ├── service.sh
 ├── post-fs-data.sh
 ├── uninstall.sh
 ├── action.sh
-├── config/
-│   ├── default.conf
-│   └── user.conf
+├── system/                 (empty — no system partition files)
+├── webroot/
+│   ├── index.html
+│   ├── style.css
+│   ├── script.js
+│   ├── assets/
+│   │   ├── logo.svg
+│   │   └── banner.png      (Home hero banner)
+│   └── cgi-bin/api         (token-protected HTTP bridge)
 ├── scripts/
-│   ├── const.sh
-│   ├── logger.sh
-│   ├── util.sh
-│   ├── api.sh
+│   ├── logger.sh           (shared lib: logging, config, flags, backup, JSON)
+│   ├── api.sh              (whitelisted backend entry point)
 │   ├── game_detect.sh
 │   ├── cpu_tweak.sh
 │   ├── gpu_tweak.sh
@@ -75,79 +220,84 @@ mlbb_game_tweak/
 │   ├── touch_tweak.sh
 │   ├── network_tweak.sh
 │   ├── thermal_guard.sh
-│   ├── telemetry.sh
 │   ├── restore.sh
-│   ├── daemon.sh
-│   └── webui_server.sh
-├── webroot/
-│   ├── index.html
-│   ├── style.css
-│   ├── script.js
-│   ├── httpd.conf
-│   ├── assets/
-│   └── cgi-bin/
-│       └── api.sh
+│   ├── telemetry.sh
+│   ├── monitor.sh          (started on demand only)
+│   └── webui_server.sh     (local server for Magisk/APatch)
+├── config/
+│   ├── default.conf
+│   └── user.conf
 └── logs/
 ```
 
-## Installation
+## Troubleshooting
 
-1. Download the `mlbb_game_tweak-v1.0.5.zip`.
-2. Flash in **Magisk / KernelSU / APatch**.
-3. Reboot (recommended).
-4. Open the module **Action** button to launch the WebUI (or use KernelSU WebUI if available).
-5. Enable the desired toggles and press **START TWEAK** / **APPLY**.
+| Symptom | Fix |
+| --- | --- |
+| WebUI says `OFFLINE` | Backend not reachable. On Magisk open it from the Action button again; check `logs/module.log`. |
+| `unauthorized` | The URL token is missing. Reopen via the Action button instead of a bookmark. |
+| Port already in use | Set `WEBUI_PORT` in `config/user.conf` and restart the server. |
+| Toggle turns on but nothing changes | That kernel node does not exist on your device — the log records it as skipped. This is expected. |
+| FPS shows `N/A` | SurfaceFlinger layer access is restricted on your ROM, or the game is not running. Display Hz is still shown. |
+| Restore does not change a value | The value was already equal, or the node is read-only; nothing was written. |
 
-> The module is **manual-control by default** (no auto-start optimization on boot). You can enable "Auto-Apply on MLBB" in the WebUI.
-
-## WebUI
-
-The WebUI provides:
-- Dashboard (game status, CPU/GPU/RAM/temp/refresh/freq, thermal state)
-- Performance toggles (CPU/GPU/RAM/Touch/Network/Thermal/FPS monitor/Auto-apply)
-- Live monitor charts (real sampled telemetry)
-- Game settings (packages, modes)
-- System info + logs + history
-
-**Backend**: local busybox `httpd` CGI on `127.0.0.1` with a random session token (opened via module action).  
-The WebUI also supports KernelSU `ksu.exec` bridge when running inside KernelSU WebUI.
-
-## How It Works
-
-- `service.sh` starts a lightweight daemon after boot.
-- Daemon detects MLBB foreground state and (if enabled) applies safe optimizations.
-- All original values are backed up under `/data/adb/mlbb_game_tweak/backup/`.
-- When MLBB closes, temperature becomes unsafe, user presses Stop/Restore, or module is uninstalled: original values are restored.
-
-## Logs & Runtime
-
-- Runtime: `/data/adb/mlbb_game_tweak/`
-- Logs: `/data/adb/mlbb_game_tweak/logs/module.log`
-- History: `/data/adb/mlbb_game_tweak/logs/history.log`
-- Backups: `/data/adb/mlbb_game_tweak/backup/`
-
-## Compatibility Notes
-
-- Designed for Android 12–17, ARM64.
-- Supports Magisk / KernelSU / APatch.
-- Actual tunables depend on device kernel/vendor nodes. Unsupported items are skipped safely.
-- GPU usage/frequency nodes vary by vendor (Adreno/Mali); the UI shows `N/A` when not exposed.
+Logs: `/data/adb/modules/mlbb_game_tweak/logs/module.log` and `events.log`.
 
 ## Uninstall
 
-Uninstall from Magisk/KSU/APatch. The `uninstall.sh` script:
-- stops daemon/server
-- restores backed-up original values
-- removes runtime files
+Remove the module in Magisk/KernelSU/APatch. `uninstall.sh` restores all
+captured values, stops the monitor and the local server, and deletes runtime
+state. A reboot clears anything the kernel resets anyway.
 
-## Disclaimer
+## Update notifications
 
-Use at your own risk. This module applies conservative, reversible system tuning, but device kernels/ROMs differ. The author is not responsible for any damage or instability. Always keep a way to disable modules (Magisk safe mode / module removal).
+Magisk, KernelSU and APatch read the `updateJson` URL from `module.prop`:
 
-## Credits
+```ini
+updateJson=https://raw.githubusercontent.com/Hafiezanarman/MLBB_GAME_TWEAK/main/update.json
+```
 
-- **CJ7xGAMING** — concept, design, and development
+`update.json` lives in the repository root and always describes the **latest
+published release**, not the build that is currently installed:
+
+```json
+{
+  "version": "v1.0.7",
+  "versionCode": 107,
+  "zipUrl": "https://github.com/Hafiezanarman/MLBB_GAME_TWEAK/releases/download/v1.0.7/MLBB_GAME_TWEAK_v1.0.7.zip",
+  "changelog": "https://raw.githubusercontent.com/Hafiezanarman/MLBB_GAME_TWEAK/main/changelog.md"
+}
+```
+
+An update only appears when the JSON `versionCode` is **greater** than the
+installed `versionCode`. This tree follows the published scheme
+`vMAJOR.MINOR.PATCH` → `MAJOR*100 + MINOR*10 + PATCH`
+(`v1.0.7` = `107`, `v1.0.5` = `105`).
+
+Release checklist:
+
+1. Bump `version` and `versionCode` in `module.prop`.
+2. Run `./build.sh`.
+3. Create a GitHub release named `vX.Y.Z` and upload the ZIP as an asset.
+4. Regenerate the manifest:
+   `tools/gen_update.sh vX.Y.Z ../MLBB_GAME_TWEAK_vX.Y.Z.zip`
+5. Commit `update.json` (and `changelog.md`) to `main`.
+
+GitHub's raw endpoint caches for a few minutes, so a freshly committed
+`update.json` can take up to ~5 minutes to show up in the Magisk app. Reopen
+the Modules page or tap *Check for updates* to retry.
+
+## Testing
+
+See [TESTING.md](TESTING.md) for the automated sandbox results and the
+on-device checklist. Compatibility notes live in
+[COMPATIBILITY.md](COMPATIBILITY.md).
 
 ## License
 
-MIT (see `LICENSE`).
+MIT — see [LICENSE](LICENSE).
+
+---
+
+**PROJECT:** MLBB GAME TWEAK · **AUTHOR:** CJ7xGAMING · **DESIGN:** PREMIUM LIQUID GLASS
+**THEME:** AMOLED BLACK + CRIMSON RED + TITANIUM SILVER
