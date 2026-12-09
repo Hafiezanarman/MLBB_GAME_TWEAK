@@ -1,4 +1,4 @@
-# Installation Guide - MLBB GAME TWEAK v1.0.0
+# Installation Guide - MLBB GAME TWEAK v1.0.1
 
 **Author:** CJ7xGAMING  
 **Module ID:** `mlbb_game_tweak`  
@@ -20,7 +20,7 @@
 
 ## 2. Install (Magisk / KernelSU / APatch)
 
-1. Download/copy `mlbb_game_tweak-v1.0.0.zip` to your phone.
+1. Download/copy `mlbb_game_tweak-v1.0.1.zip` to your phone.
 2. Open your root manager:
    - **Magisk:** Modules → Install from storage → select the ZIP
    - **KernelSU:** Modules → Install → select the ZIP

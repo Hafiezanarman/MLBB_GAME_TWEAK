@@ -1,20 +1,21 @@
 # Changelog
 
-## v1.0.0 (2026-12-09) - Initial Release
+## v1.0.1 (2026-12-09) - WebUI Readability Fix
 **Author:** CJ7xGAMING
 
-### Added
+### Fixed
+- WebUI readability: increased text contrast for labels/descriptions/status/info rows/nav/log on AMOLED liquid-glass theme.
+- Increased font sizes for small UI elements (stats, toggle descriptions, monitor KV, info rows, nav labels, toast, logs).
+- Improved spacing/line-height and mobile layout (info rows stack on small screens, clearer button/nav text).
+- Clearer backend/toast messages when WebUI exec bridge is unavailable.
+
+### Included (base module)
 - Complete Magisk/KSU/APatch module structure (`mlbb_game_tweak`).
 - Premium Liquid Glass WebUI (AMOLED black + crimson red + titanium silver).
 - Real device telemetry dashboard (CPU/GPU/RAM/temp/refresh/freq) with N/A fallback.
 - Live monitor charts (canvas, no external deps).
 - Game detection engine for `com.mobile.legends` and `com.mobilelegends.mi`.
-- CPU optimization engine with governor detection, safe min-freq nudging, boost/uclamp hints (supported nodes only), backup/restore.
-- GPU optimization engine for Adreno/Mali/devfreq nodes (supported nodes only), backup/restore.
-- RAM optimization (safe VM tweaks only; no app killing).
-- Touch responsiveness hints (supported nodes only).
-- Network optimization (safe reversible sysctl tweaks; no DNS/security changes).
-- Thermal guard (monitoring + auto-restore on hot; never disables thermal protection).
+- CPU/GPU/RAM/touch/network/thermal optimization engines (safe, supported-node-only, backup/restore).
 - Manual controls: Start / Stop / Restore / Apply.
 - Auto-apply on MLBB foreground (optional, user-controlled).
 - Token-protected local WebUI server (127.0.0.1, busybox httpd CGI).
