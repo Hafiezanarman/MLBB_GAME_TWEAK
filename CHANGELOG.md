@@ -4,6 +4,37 @@ All notable changes to MLBB GAME TWEAK.
 
 Format based on Keep a Changelog. Versioning follows the module `versionCode`.
 
+## [v1.0.8] — 2026-12-09
+
+`versionCode 108`.
+
+### Changed
+- **WebUI theme** switched from crimson red to a dark royal-purple palette:
+  `#a855f7` accent, purple-tinted glass/ambient/surfaces, and matching
+  particle and logo colours. Destructive actions (STOP) keep red for clarity.
+
+### Added
+- **Daemon status in the WebUI**: a live pill in the header shows
+  `DAEMON ON` with a green dot while the monitor daemon runs (and
+  `DAEMON OFF` when it is stopped), and the Monitor page's Live Readout lists
+  `Monitor Daemon` as `Running 🟢` / `Stopped 🔴`.
+
+### Fixed
+- **GPU detection** in the WebUI now discovers devfreq GPUs whose node is
+  named `*.mali` / `*.gpu` / `*3d0` (not only `*gpu*`), normalises Hz/kHz/MHz
+  frequencies, and reads usage from Adreno `gpubusy`/`gpu_busy_percentage`,
+  Mali `utilisation`, MediaTek GED `gpu_utilization`, and devfreq `load`.
+- **Refresh-rate detection** now checks `fb0` single-value nodes, fb/DRM mode
+  strings, SurfaceFlinger properties, and multiple `dumpsys display` /
+  `dumpsys SurfaceFlinger` field formats (`fps=`, `mRefreshRate=`,
+  `renderFrameRate=`, `vsyncRate=`, `60 Hz`) before giving up.
+- **FPS detection** now backfills a missing `fpsmon` flag, trims the
+  SurfaceFlinger layer name, tries several candidate layers, handles both
+  `--latency` layouts, validates the result, and falls back to the MediaTek GED
+  GPU FPS counter. Telemetry now reports which source produced the sample, so
+  the WebUI no longer labels a GPU-counter reading as SurfaceFlinger. The WebUI
+  also explains when sampling is disabled or the game is not running.
+
 ## [v1.0.7] — 2026-12-09
 
 `versionCode 107`.
@@ -23,10 +54,17 @@ Format based on Keep a Changelog. Versioning follows the module `versionCode`.
 
 ### Fixed
 - **Game detection** could report "Game not detected" while MLBB was running.
-  Detection now uses `pgrep -f` against the full command line, falls back to
-  `pidof`, a single `ps` pass and then a `/proc` cmdline + `comm` scan. A deep
-  pass is the default, so it also works when the monitor loop is not running.
-- The Game page now shows the real PID instead of the word `detected`.
+  Detection now discovers every installed MLBB package (`com.mobile.legends*`,
+  `com.mobilelegends*`, regional `*mlbb*` builds), tries `pgrep -f`, `pgrep -x`
+  and `pidof` (including the 15-character truncated `comm` name), then a
+  single-pass `/proc/*/cmdline` scan with a `comm` fallback, a `ps` pass and a
+  throttled `dumpsys` foreground check. A deep pass is the default, so it also
+  works when the monitor loop is not running.
+- The Game page now shows the real PID instead of the word `detected`, plus an
+  Installed row, the detection source, and a **RE-CHECK GAME** button wired to
+  a `detect` backend action.
+- `/system/bin` is added to `PATH` in the shared library, so detection tools are
+  reachable when the backend is started from `ksu.exec` or busybox CGI.
 
 ## [v1.0.0] — 2026-12-08
 

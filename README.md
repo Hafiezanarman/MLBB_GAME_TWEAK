@@ -2,7 +2,7 @@
 
 **Advanced Magisk / KernelSU / APatch performance engine for Mobile Legends: Bang Bang.**
 
-Module ID `mlbb_game_tweak` · v1.0.7 · by **CJ7xGAMING**
+Module ID `mlbb_game_tweak` · v1.0.8 · by **CJ7xGAMING**
 Android 12–17 · ARM64 · Premium Liquid Glass WebUI
 
 ---
@@ -50,7 +50,7 @@ invented. No ping claim is made.
 | **Network** | Switches TCP congestion control to BBR when the kernel advertises it, raises socket buffers modestly, enables TCP Fast Open and disables slow-start-after-idle. DNS, security and VPN configuration are untouched. |
 | **FPS / Display** | Reports the panel refresh rate and modes from sysfs, and measures **real** game frame timing from SurfaceFlinger (`--latency`) when available. Display refresh and game FPS are shown separately. |
 | **Thermal Guard** | Reads battery, CPU, GPU and max thermal zones. When limits are crossed it relaxes the module's own optimizations (UCLAMP floor, input boost). Android's thermal engine is never touched. |
-| **Game Detection** | Detects `com.mobile.legends` and `com.mobilelegends.mi` with `pgrep -f` on the full command line, then `pidof`, a single `ps` pass and a `/proc` cmdline/comm scan (survives the 15-char comm truncation). Deep scan runs by default, even when the monitor loop is not started. Drives auto-restore on exit. |
+| **Game Detection** | Auto-discovers every installed MLBB package (`com.mobile.legends*`, `com.mobilelegends*`, regional `*mlbb*` builds), then tries `pgrep -f`, `pgrep -x` and `pidof` (including the 15-char truncated `comm` name), a single-pass `/proc/*/cmdline` scan with `comm` fallback, one `ps` pass, and a throttled `dumpsys` foreground check. Deep scan runs by default, even when the monitor loop is not started. Drives auto-restore on exit. |
 
 ## What it deliberately does not do
 
@@ -76,7 +76,7 @@ skipped and reported in the log instead of being forced.
 
 ## Installation
 
-1. Download `MLBB_GAME_TWEAK_v1.0.7.zip`.
+1. Download `MLBB_GAME_TWEAK_v1.0.8.zip`.
 2. Open **Magisk → Modules → Install from storage** (or KernelSU/APatch → Modules).
 3. Flash and reboot.
 
@@ -111,7 +111,7 @@ Five pages, all wired to the backend:
 - **System** — device and module information, optimization history, error log
   viewer, and local server shutdown.
 
-Design: AMOLED true black, frosted glass panels, crimson accent lighting,
+Design: AMOLED true black, frosted glass panels, royal purple accent lighting,
 titanium silver type, floating glass dock. Animations are CSS-only and respect
 `prefers-reduced-motion`; the particle canvas pauses when the tab is hidden.
 
@@ -262,9 +262,9 @@ published release**, not the build that is currently installed:
 
 ```json
 {
-  "version": "v1.0.7",
-  "versionCode": 107,
-  "zipUrl": "https://github.com/Hafiezanarman/MLBB_GAME_TWEAK/releases/download/v1.0.7/MLBB_GAME_TWEAK_v1.0.7.zip",
+  "version": "v1.0.8",
+  "versionCode": 108,
+  "zipUrl": "https://github.com/Hafiezanarman/MLBB_GAME_TWEAK/releases/download/v1.0.8/MLBB_GAME_TWEAK_v1.0.8.zip",
   "changelog": "https://raw.githubusercontent.com/Hafiezanarman/MLBB_GAME_TWEAK/main/changelog.md"
 }
 ```
@@ -272,7 +272,7 @@ published release**, not the build that is currently installed:
 An update only appears when the JSON `versionCode` is **greater** than the
 installed `versionCode`. This tree follows the published scheme
 `vMAJOR.MINOR.PATCH` → `MAJOR*100 + MINOR*10 + PATCH`
-(`v1.0.7` = `107`, `v1.0.5` = `105`).
+(`v1.0.8` = `108`, `v1.0.5` = `105`).
 
 Release checklist:
 
@@ -300,4 +300,4 @@ MIT — see [LICENSE](LICENSE).
 ---
 
 **PROJECT:** MLBB GAME TWEAK · **AUTHOR:** CJ7xGAMING · **DESIGN:** PREMIUM LIQUID GLASS
-**THEME:** AMOLED BLACK + CRIMSON RED + TITANIUM SILVER
+**THEME:** AMOLED BLACK + ROYAL PURPLE + TITANIUM SILVER
